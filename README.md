@@ -4,6 +4,239 @@
 
 Este programa implementa el algoritmo para la generación de Códigos de Control de facturas según las especificaciones de la normativa tributaria boliviana. El código está escrito en lenguaje ensamblador x86-64 y sigue meticulosamente los pasos definidos en la especificación oficial del Servicio de Impuestos Nacionales (SIN) de Bolivia.
 
+## Requisitos del Sistema
+
+- Sistema operativo: Linux (x86-64)
+- Ensamblador: NASM (Netwide Assembler) versión 2.13 o superior
+- Enlazador: ld (GNU linker)
+
+## Compilación y Ejecución
+
+El desarrollo fue realizado en el IDE SASM
+
+Con la siguiente configuración:
+
+
+- **Mode:** `x64`
+    
+- **Assembler:** `NASM`
+    
+- **Assembly options:**
+    
+    ```
+    -f elf64 $SOURCES$ -o $PROGRAM.OBJ$
+    ```
+    
+- **Linking options:**
+    
+    ```
+    $PROGRAM.OBJ$ -o $PROGRAM$
+    ```
+    
+- **Assembler path:**
+    
+    ```
+    /usr/bin/nasm
+    ```
+    
+- **Linker path:**
+    
+    ```
+    /usr/bin/ld
+    ```
+    
+- **Object file name:** `program.o`
+    
+- **Build in current directory:** ✅ activado
+    
+- **Disable linking:** ❌ desactivado
+
+### Para ejecutarlo en la terminal
+
+Para esto consideraremos que ya tenemos nasm y ld instalados
+
+Verificar con:
+
+```bash
+nasm --version
+
+ld --version
+```
+
+Nos movemos al directorio donde tenemos el código.
+
+Introduciremos los datos de entrada en un txt
+
+#### Crear el Archivo de Datos de Prueba
+
+```bash
+cat > datos.txt << 'EOF'
+29040011007
+1503
+4189179011
+20070702
+2500
+9rCB7Sv4X29d)5k7N%3ab89p-3(5[A
+EOF
+```
+
+Podemos usar un `ls` para verificar que se creo el archivo.
+#### Compilar el Código con Nasm + Ld
+
+**Primero ensamblamos el código fuente**
+
+```bash
+nasm -f elf64 Codigo_Control.asm -o codigo_control.o
+```
+
+`nombre_objeto.o` puede ser distinto al nombre del archivo.
+
+podemos verificar que se creó el archivo objeto haciendo un `ls`
+
+**Luego lo enlazamos para crear el ejecutable**
+
+```bash
+ld codigo_control.o -o codigo_control
+```
+
+`nombre_ejecutable` también puede ser distinto a los anteriores.
+
+Se puede verificar con `ls` si se creo el ejecutable.
+
+#### Ejecutar el Programa
+
+Ejecutar el programa con los datos de entrada del ejemplo `datos.txt`
+
+```bash
+./codigo_control < datos.txt
+```
+
+#### Verificar el Resultado
+
+**El resultado esperado debe ser:**
+
+```
+Recibiendo Datos de Insumo:
+29040011007
+1503
+4189179011
+20070702
+2500
+9rCB7Sv4X29d)5k7N%3ab89p-3(5[A
+
+Paso 1 - Datos con 2 digitos Verhoeff:
+Numero de Factura: 150312
+NIT/CI Cliente: 418917901158
+Fecha Transaccion: 2007070201
+Monto Transaccion: 250031
+
+Suma total: 420925371702
+5 digitos Verhoeff: 71621
+
+Paso 2 - Concatenaciones con substrings:
+Autorizacion + Substring 1: 290400110079rCB7Sv4
+Factura + Substring 2: 150312X2
+NIT + Substring 3: 4189179011589d)5k7N
+Fecha + Substring 4: 2007070201%3a
+Monto + Substring 5: 250031b8
+
+Paso 3 - Cifrado con AllegedRC4:
+Cadena concatenada: 290400110079rCB7Sv4150312X24189179011589d)5k7N2007070201%3a250031b8
+Llave para cifrado: 9rCB7Sv4X29d)5k7N%3ab89p-3(5[A71621
+Resultado RC4 (hex): [cadena hexadecimal larga]
+
+Paso 4 - Sumatorias de valores ASCII:
+Sumatoria Total: 7720
+Sumatoria Parcial 1 (1,6,11,16,...): 1548
+Sumatoria Parcial 2 (2,7,12,17,...): 1537
+Sumatoria Parcial 3 (3,8,13,18,...): 1540
+Sumatoria Parcial 4 (4,9,14,19,...): 1565
+Sumatoria Parcial 5 (5,10,15,20,...): 1530
+
+Paso 5 - Cálculos finales y Base64:
+ST * SP1 / (DV1+1) = 1493820
+ST * SP2 / (DV2+1) = 5932820
+ST * SP3 / (DV3+1) = 1698400
+ST * SP4 / (DV4+1) = 4027266
+ST * SP5 / (DV5+1) = 5905800
+Sumatoria final: 19058106
+Base64: 18isw
+
+Paso 6 - AllegedRC4 para obtener Código:
+Entrada Base64: 18isw
+Código de Control: 6A-DC-53-05-14
+```
+
+**🎯 El código de control final debe ser: `6A-DC-53-05-14`**
+
+### 🔧 Solución de Problemas
+
+#### Error: "Permission denied"
+
+```bash
+chmod +x nombre_ejecutable
+```
+
+#### Error: "No such file or directory" al ejecutar
+
+```bash
+# Verificar que el archivo existe y es ejecutable
+ls -la codigo_control
+file codigo_control
+```
+
+#### Error durante la compilación
+
+```bash
+# Verificar sintaxis del archivo
+nasm -f elf64 codigo_control.asm -o codigo_control.o -l codigo_control.lst
+# El archivo .lst mostrará errores detallados
+```
+
+#### Error "cannot execute binary file"
+
+```bash
+# Verificar arquitectura
+file codigo_control
+# Debe mostrar: ELF 64-bit LSB executable, x86-64
+```
+
+## Ejecutar los casos de prueba automaticamente
+
+Crear todos los archivos de datos de prueba.
+
+```bash
+for i in 1 2 3 4 5; do
+cat > datos$i.txt << EOF
+$(case $i in
+1) echo -e "79040011859\n152\n1026469026\n20070728\n135\nA3Fs4s\$)2cvD(eY667A5C4A2rsdf53kw9654E2B23s24df35F5" ;;
+2) echo -e "20040010113\n665\n1004141023\n20070108\n905.23\n442F3w5AggG7644D737asd4BH5677sasdL4%44643(3C3674F4" ;;
+3) echo -e "1904008691195\n978256\n0\n20080201\n26006\npPgiFS%)v}@N4W3aQqqXCEHVS2[aDw_n%3)pFyU%bEB9)YXt%xNBub4@PZ4S9)ct" ;;
+4) echo -e "10040010640\n9901\n1035012010\n20070813\n451.49\nDSrCB7Ssdfv4X29d)5k7N%3ab8p3S(asFG5YU8477SWW)FDAQA" ;;
+5) echo -e "30040010595\n10015\n953387014\n20070825\n5725,90\n33E265B43C4435sdTuyBVssD355FC4A6F46sdQWasdA)d56666fDsmp9846636B3" ;;
+esac)
+EOF
+done
+```
+
+Ejecutar todos casos de prueba
+
+```bash
+for i in {1..5}; do
+    echo "=== EJEMPLO $i ==="
+    ./codigo_control < datos$i.txt | grep "Código de Control:"
+    echo ""
+done
+```
+
+**Los resultados esperados son:**
+
+- Ejemplo 1: `FB-A6-E4-78` 
+- Ejemplo 2: `71-D5-61-C8` 
+- Ejemplo 3: `62-12-AF-1B` 
+- Ejemplo 4: `6A-50-31-01-32` 
+- Ejemplo 5: `A8-6B-FD-82-16` 
+    
 ## Datos de Entrada
 
 El programa utiliza los siguientes datos como entrada:

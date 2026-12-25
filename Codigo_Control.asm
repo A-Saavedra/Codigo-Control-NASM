@@ -102,7 +102,7 @@ section .data
     msg_base64: db "Base64: ",0
 
     ; Mensajes para el Paso 6
-    msg_step6_header: db 10,"Paso 6 - AllegedRC4 para obtener Código de Control:",10,0
+    msg_step6_header: db 10,"Paso 6 - AllegedRC4 para obtener Código:",10,0
     msg_input_base64: db "Entrada Base64: ",0
     msg_codigo_control: db "Código de Control: ",0
 
